@@ -47,6 +47,7 @@ class OpenRouterConfig:
 class AIConfig:
     provider: str = "claude"
     claude_bin: str = "claude"
+    claude_model: str = ""
     cursor_bin: str = "agent"
     timeout_seconds: int = 300
     max_body_chars_per_email: int = 4000
@@ -171,7 +172,8 @@ def load_config(root: Path | str | None = None) -> AppConfig:
     ai_raw = raw.get("ai", {})
     openrouter_raw = ai_raw.get("openrouter", {})
     openrouter_key = os.environ.get("OPENROUTER_API_KEY")
-    openrouter_enabled = bool(openrouter_raw.get("enabled", False)) or bool(openrouter_key)
+    # An explicit `enabled` wins; the env key only switches OpenRouter on when it is unset.
+    openrouter_enabled = bool(openrouter_raw.get("enabled", bool(openrouter_key)))
     gmail_raw = raw.get("gmail", {})
     paths_raw = raw.get("paths", {})
     slack_raw = raw.get("slack", {})
@@ -194,6 +196,7 @@ def load_config(root: Path | str | None = None) -> AppConfig:
         ai=AIConfig(
             provider=str(ai_raw.get("provider", "claude")),
             claude_bin=str(ai_raw.get("claude_bin", "claude")),
+            claude_model=str(ai_raw.get("claude_model") or ""),
             cursor_bin=str(ai_raw.get("cursor_bin", "agent")),
             timeout_seconds=int(ai_raw.get("timeout_seconds", 300)),
             max_body_chars_per_email=int(ai_raw.get("max_body_chars_per_email", 4000)),

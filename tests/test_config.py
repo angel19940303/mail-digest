@@ -72,3 +72,27 @@ def test_load_config_from_local_override(tmp_path):
     config = load_config(tmp_path)
     assert config.ai.provider == "cursor"
     assert config.schedule.run_hour == 18
+
+
+def _write_minimal_config(tmp_path, ai: dict) -> None:
+    config_dir = tmp_path / "config"
+    config_dir.mkdir()
+    (config_dir / "config.yaml").write_text(yaml.dump({"ai": ai}), encoding="utf-8")
+    (config_dir / "sender_rules.yaml").write_text(yaml.dump({}), encoding="utf-8")
+
+
+def test_openrouter_explicitly_disabled_ignores_env_key(tmp_path, monkeypatch):
+    monkeypatch.setenv("OPENROUTER_API_KEY", "sk-or-v1-test")
+    _write_minimal_config(
+        tmp_path, {"claude_model": "claude-sonnet-5-5", "openrouter": {"enabled": False}}
+    )
+    config = load_config(tmp_path)
+    assert config.ai.openrouter.enabled is False
+    assert config.ai.claude_model == "claude-sonnet-5-5"
+
+
+def test_openrouter_env_key_enables_when_unset(tmp_path, monkeypatch):
+    monkeypatch.setenv("OPENROUTER_API_KEY", "sk-or-v1-test")
+    _write_minimal_config(tmp_path, {"openrouter": {}})
+    config = load_config(tmp_path)
+    assert config.ai.openrouter.enabled is True
