@@ -65,6 +65,28 @@ def claude_subprocess_env(config: AppConfig) -> dict[str, str]:
     return env
 
 
+def claude_command(config: AppConfig, env: dict[str, str]) -> list[str]:
+    """Build the headless `claude -p` command line (without system prompt flags)."""
+    # --bare reads credentials only from ANTHROPIC_API_KEY / ANTHROPIC_AUTH_TOKEN and never
+    # the claude.ai login, so a subscription login gets --safe-mode instead: it also skips
+    # CLAUDE.md, hooks, plugins and MCP servers but keeps normal auth.
+    has_env_credentials = bool(env.get("ANTHROPIC_API_KEY") or env.get("ANTHROPIC_AUTH_TOKEN"))
+    cmd = [
+        config.ai.claude_bin,
+        "-p",
+        "--bare" if has_env_credentials else "--safe-mode",
+        "--no-session-persistence",
+        "--tools",
+        "",
+        "--output-format",
+        "text",
+    ]
+    # Via OpenRouter the model comes from ANTHROPIC_DEFAULT_*_MODEL instead.
+    if config.ai.claude_model and not config.ai.openrouter.enabled:
+        cmd.extend(["--model", config.ai.claude_model])
+    return cmd
+
+
 def run_prompt(
     config: AppConfig,
     user_input: str,
@@ -95,15 +117,8 @@ def _run_claude(
     system_prompt_file: Path | None,
     timeout: int,
 ) -> tuple[str, str, int]:
-    cmd = [
-        config.ai.claude_bin,
-        "-p",
-        "--bare",
-        "--tools",
-        "",
-        "--output-format",
-        "text",
-    ]
+    env = claude_subprocess_env(config)
+    cmd = claude_command(config, env)
     if system_prompt_file and system_prompt_file.exists():
         cmd.extend(["--system-prompt-file", str(system_prompt_file)])
     elif system_prompt:
@@ -120,7 +135,7 @@ def _run_claude(
                 stdin=stdin_file,
                 timeout=timeout,
                 cwd=str(config.root),
-                env=claude_subprocess_env(config),
+                env=env,
             )
         return (
             _normalize_output(proc.stdout),

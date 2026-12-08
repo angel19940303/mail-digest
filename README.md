@@ -185,7 +185,21 @@ To treat more senders as newsletters or community mail, add them to `config/send
 | Claude Code | `claude` | `claude` |
 | Cursor | `cursor` | `agent` |
 
-Claude runs headless with `--bare --tools ""` so report text goes to stdout.
+Claude runs headless (`claude -p --tools ""`) so report text goes to stdout.
+
+### Claude Code with your `claude` login (default)
+
+Log in once with `claude` (claude.ai subscription or Console account), then in [`config/config.yaml`](config/config.yaml):
+
+```yaml
+ai:
+  provider: claude
+  claude_model: claude-sonnet-5-5   # or claude-opus-5-5, claude-haiku-5-5, sonnet, opus
+  openrouter:
+    enabled: false
+```
+
+With no `ANTHROPIC_API_KEY` in the environment the app runs `claude` with `--safe-mode`, which skips CLAUDE.md, hooks, plugins and MCP servers but keeps your login. (`--bare` would ignore the login, so it is used only when `ANTHROPIC_API_KEY` or OpenRouter supplies the credentials.)
 
 Cursor runs with `agent -p --mode ask`.
 
@@ -213,14 +227,16 @@ The app passes these env vars to the `claude` subprocess automatically:
 - `ANTHROPIC_AUTH_TOKEN=<your OpenRouter key>`
 - `ANTHROPIC_API_KEY=` (empty — required to avoid Anthropic auth conflicts)
 
-Optional: pick models on OpenRouter:
+Optional: pick models on OpenRouter (`claude_model` is ignored while OpenRouter is on):
 
 ```yaml
 openrouter:
-  model: openai/gpt-4o-mini
+  model: anthropic/claude-sonnet-5.5
 ```
 
-This sets Sonnet, Opus, and Haiku tiers to the same model (used by Claude Code for report generation). Alternatives: `openai/gpt-4.1-mini` (newer), `openai/gpt-4.1-nano` (cheapest).
+This sets Sonnet, Opus, and Haiku tiers to the same model (used by Claude Code for report generation). OpenRouter slugs use dots (`anthropic/claude-opus-5.5`); non-Claude models such as `openai/gpt-4o-mini` also work.
+
+`enabled: false` turns OpenRouter off even when `OPENROUTER_API_KEY` is set; if `enabled` is omitted, the key alone turns it on.
 
 Get a key at [openrouter.ai/keys](https://openrouter.ai/keys).
 

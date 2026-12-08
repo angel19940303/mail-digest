@@ -8,19 +8,22 @@ schedule:
 ai:
   provider: claude  # claude | cursor
   claude_bin: claude
+  # Model for the claude CLI when OpenRouter is off (uses your `claude` login).
+  # Full ID or alias: claude-sonnet-5-5, claude-opus-5-5, claude-haiku-5-5, sonnet, opus
+  claude_model: claude-sonnet-5-5
   cursor_bin: agent
   timeout_seconds: 300
   max_body_chars_per_email: 12000
   openrouter:
-    enabled: true
+    enabled: false
     base_url: https://openrouter.ai/api
     disable_nonessential_traffic: true
-    model: openai/gpt-4o-mini
-    # Or use GPT-4.1 mini: openai/gpt-4.1-mini
+    model: anthropic/claude-sonnet-5.5
+    # Cheaper alternatives: anthropic/claude-sonnet-5.5, anthropic/claude-haiku-5.5
     # Per-tier overrides (optional; fall back to model above):
-    # default_sonnet_model: openai/gpt-4o-mini
-    # default_opus_model: openai/gpt-4o-mini
-    # default_haiku_model: openai/gpt-4o-mini
+    # default_sonnet_model: anthropic/claude-sonnet-5.5
+    # default_opus_model: anthropic/claude-opus-5.5
+    # default_haiku_model: anthropic/claude-haiku-5.5
 
 gmail:
   credentials_file: credentials.json
