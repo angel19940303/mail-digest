@@ -10,9 +10,12 @@ Write these subsections:
 2–4 sentences synthesizing the main community themes of the day. Name projects, threads, or events.
 
 ### Notable threads / announcements
-For each community email worth noting:
+For each community email worth noting, most significant first (decisions, releases, and reviews before routine reports):
 
-#### [Subject or topic] — [sender]
+#### [Project + thread topic] — [sender]
+Use a short topic that names the project, e.g. `Boost.Multi mini-review results — Matt Borland`. Do not copy mailing-list tags or `Re:` prefixes from the subject line.
+
+- **Highlight**: 1–2 sentences, at most ~40 words: the outcome — what was decided or announced and by whom, any vote counts or numbers with what they count, and next steps. It is shown on its own in Slack after "Topic (Sender):", so it must not depend on the other bullets.
 - **Context**: what the thread or announcement is about
 - **Key points**: bullet list of important details, decisions, or feedback
 - **Link**: URL if present (otherwise omit)
