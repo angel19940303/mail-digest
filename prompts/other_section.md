@@ -10,9 +10,10 @@ Write these subsections:
 A short paragraph (3–5 sentences) covering this bucket: themes, senders, and what stood out.
 
 ### Notable emails
-For important emails (skip pure receipts/spam unless noteworthy):
+For important emails (skip pure receipts/spam unless noteworthy), emails that need action first:
 
 #### [Subject] — [from]
+- **Highlight**: one sentence: what the email is and, if action is needed, "Action: …". It is shown on its own in Slack after "Subject (From):", so it must not depend on the other bullets.
 - **Topic**: one sentence
 - **Details**: 1–3 bullets with specifics
 - **Action needed**: Yes/No — if yes, what to do

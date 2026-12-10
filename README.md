@@ -138,6 +138,13 @@ Backfill a specific report date (window ends 6 p.m. that day):
 python -m email_analyzer trigger --date 2026-06-11
 ```
 
+Preview the Slack summary for a saved daily report, and optionally post it again:
+
+```bash
+python -m email_analyzer slack-preview --date 2026-06-11          # print only
+python -m email_analyzer slack-preview --date 2026-06-11 --send   # also post to Slack
+```
+
 ### 7. Windows Task Scheduler (6:00 p.m. daily)
 
 ```powershell
@@ -174,7 +181,13 @@ Daily reports use three sections:
 - **Community** — highlights and announcements
 - **Other** — summary and action items
 
-Slack receives a block summary per section; the full Markdown report stays on disk.
+Slack receives a block summary per section; the full Markdown report stays on disk. Each Slack bullet is one report item (a `####` block), never one of its nested fields, so every line reads on its own:
+
+- **Newsletter** — up to `slack.max_bullets_per_section` tools as `Tool (Source): takeaway`, sponsored items last; trends fill any remaining slots.
+- **Community** — one bullet per thread as `Topic (Sender): outcome`.
+- **Other** — one bullet per notable email (with `Action: …` when needed), or the action items when there are no notable emails.
+
+The takeaway comes from each item's `**Highlight**` line, which the section prompts ask the model to write. Older reports without it fall back to the first sentence of *What it is* / *Context* / *Topic*.
 
 To treat more senders as newsletters or community mail, add them to `config/sender_rules.local.yaml` and run `python -m email_analyzer reclassify --all` (then `regenerate --date` for reports).
 

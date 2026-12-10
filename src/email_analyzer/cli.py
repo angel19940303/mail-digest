@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import argparse
+import sys
 from datetime import date
 
 from email_analyzer.classify.rules import classify_messages, reclassify_archived
@@ -10,7 +11,10 @@ from email_analyzer.config import load_config
 from email_analyzer.gmail.auth import _run_browser_login
 from email_analyzer.jobs.daily import run_job, setup_logging
 from email_analyzer.reports.generator import generate_daily_report
+from email_analyzer.slack.highlights import format_preview, summary_from_markdown
+from email_analyzer.slack.webhook import get_notifier
 from email_analyzer.storage.emails import iter_archived_dates, load_messages_for_date
+from email_analyzer.storage.paths import daily_report_path, report_date_parts
 
 
 def _parse_date(value: str) -> date:
@@ -45,6 +49,31 @@ def _run_job_command(args: argparse.Namespace) -> int:
         report_date=args.date,
         interactive=not args.non_interactive,
     )
+
+
+def _slack_preview_command(args: argparse.Namespace) -> int:
+    config = load_config(args.root)
+    path = daily_report_path(config, args.date)
+    if not path.exists():
+        print(f"No daily report at {path}", file=sys.stderr)
+        return 1
+    _, _, yyyymmdd = report_date_parts(args.date)
+    summary = summary_from_markdown(path.read_text(encoding="utf-8"), yyyymmdd, path, config)
+
+    # Redirected output on Windows defaults to the ANSI code page, which garbles "—" and
+    # crashes on CJK text; write UTF-8 instead.
+    reconfigure = getattr(sys.stdout, "reconfigure", None)
+    if reconfigure is not None:
+        reconfigure(encoding="utf-8", errors="replace")
+    print(format_preview(summary))
+
+    if args.send:
+        if not config.slack_webhook_url:
+            print("SLACK_WEBHOOK_URL is not set; nothing was sent.", file=sys.stderr)
+            return 1
+        get_notifier(config).send_daily(summary)
+        print("Sent to Slack.")
+    return 0
 
 
 def main() -> None:
@@ -108,6 +137,28 @@ def main() -> None:
     )
     _add_job_args(trigger_parser)
 
+    preview_parser = sub.add_parser(
+        "slack-preview",
+        help="Print the Slack summary for a saved daily report (add --send to post it)",
+    )
+    preview_parser.add_argument(
+        "--date",
+        type=_parse_date,
+        required=True,
+        help="Report date (YYYY-MM-DD)",
+    )
+    preview_parser.add_argument(
+        "--send",
+        action="store_true",
+        help="Also post the summary to the Slack webhook",
+    )
+    preview_parser.add_argument(
+        "--root",
+        type=str,
+        default=None,
+        help="Project root directory",
+    )
+
     args = parser.parse_args()
 
 
@@ -149,6 +200,9 @@ def main() -> None:
         _run_browser_login(config)
         print(f"Token saved to {config.token_path}")
         return
+
+    if args.command == "slack-preview":
+        raise SystemExit(_slack_preview_command(args))
 
     if args.command in ("run", "trigger"):
         raise SystemExit(_run_job_command(args))
